@@ -1,0 +1,52 @@
+name: Build Android TV APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "android-tv/**"
+      - ".github/workflows/build-android-tv.yml"
+      - "app/api/download/android/**"
+      - "components/KhalafTV.tsx"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        run: gradle -p android-tv :app:assembleDebug
+
+      - name: Publish APK to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-tv
+          name: KHALAF TV Android TV
+          body: |
+            Install KHALAF TV on Android TV / Google TV.
+            This APK opens the official KHALAF TV website in TV display mode.
+            For sideloading, enable installation from unknown sources on your device.
+          files: android-tv/app/build/outputs/apk/debug/app-debug.apk
+          name: KHALAF-TV-Android-TV.apk
+          overwrite_files: true
+          make_latest: true
