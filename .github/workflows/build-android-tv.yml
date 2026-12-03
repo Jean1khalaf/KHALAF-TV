@@ -38,7 +38,16 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -n "$SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          # sdkmanager can exit after accepting licenses while yes receives SIGPIPE.
+          # Ignore that expected pipe status, but still fail if sdkmanager itself fails.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
+          LICENSE_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          if [ "$LICENSE_STATUS" -ne 0 ]; then
+            echo "Android SDK license acceptance failed (exit $LICENSE_STATUS)"
+            exit "$LICENSE_STATUS"
+          fi
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build debug APK
